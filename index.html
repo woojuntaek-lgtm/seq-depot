@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151a22">
+<title>리스트·튜플 창고</title>
+<meta name="description" content="앞에서 꺼내면 280배 느리다 — 인덱싱과 슬라이싱, 리스트의 속 구조와 pop(0), 튜플의 불변성과 쓸모, 이차원 리스트의 함정과 여러 기준 정렬을 손으로 체험하는 앱">
+<style>
+:root{--bg:#151a22;--card:#1c232e;--card2:#25303d;--fg:#eff3f8;--mut:#a3b0c2;--line:#33425a;
+--a:#7cc4ff;--b:#ff9b5c;--ok:#6fdc9a;--bad:#ff7d7d;--gold:#ffd166;--pur:#b79cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.55}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:1.2rem;margin:6px 0}
+h1 small{display:block;font-size:.76rem;color:var(--mut);font-weight:400}
+.tabs{display:flex;gap:5px;margin:10px 0}
+.tabs button{flex:1;padding:9px 2px;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:10px;font-size:.84rem;font-weight:600}
+.tabs button.on{background:#24406e;color:#fff;border-color:var(--a)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+h2{font-size:1rem;margin:2px 0 8px}
+.note{font-size:.86rem;color:var(--mut);margin:8px 0 0}
+.note b{color:var(--fg)}
+.btn{padding:11px 14px;border-radius:12px;border:0;background:linear-gradient(135deg,#2f6fd0,#7cc4ff);color:#fff;font-weight:800;font-size:.95rem;flex:1}
+.btn.sec{background:var(--card2);border:1px solid var(--line);color:var(--fg);font-weight:700}
+.btn.sm{flex:none;padding:7px 11px;font-size:.82rem}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row+.row{margin-top:8px}
+.pill{padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-size:.84rem}
+.pill.on{border-color:var(--gold);background:#4a3e1a;color:#fff}
+.say{background:#16304c;border-left:3px solid var(--a);border-radius:8px;padding:9px 11px;font-size:.92rem;margin-top:10px}
+.say b{color:#fff}
+.say.q{border-left-color:var(--b);background:#2e2118}
+.res{margin-top:10px;font-size:.92rem;border-radius:10px;padding:10px 12px}
+.res.g{background:#16352a;border:1px solid #2f7a52}
+.res.r{background:#3a1d1d;border:1px solid #8a3a3a}
+.res.y{background:#3a3218;border:1px solid #8a7a3a}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.code{background:#0f131a;border:1px solid #26324a;border-radius:10px;padding:9px 11px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;line-height:1.6;white-space:pre;overflow-x:auto;margin-top:8px}
+.code .k{color:#ff9bd2}.code .s{color:#a5e38a}.code .c{color:#6b7a90}.code .n{color:#ffd166}.code .f{color:#7cc4ff}
+.out{background:#0b0e13;border-radius:10px;padding:8px 11px;margin-top:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.84rem;min-height:38px;white-space:pre-wrap;word-break:break-all}
+.out .e{color:#ff7d7d}.out .p{color:#6b7a90}
+.cells{display:flex;gap:4px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.cell{display:flex;flex-direction:column;align-items:center;gap:2px}
+.cell .ix{font-size:.7rem;color:#7cc4ff;font-family:ui-monospace,Menlo,Consolas,monospace}
+.cell .nx{font-size:.7rem;color:#ff9b5c;font-family:ui-monospace,Menlo,Consolas,monospace}
+.cell .bx{width:44px;height:40px;border-radius:8px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-weight:800;font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .25s,transform .25s;position:relative}
+.cell .bx.hit{background:#4a3e1a;color:#ffd166;transform:translateY(-3px)}
+.cell .bx .ord{position:absolute;top:-8px;right:-6px;background:#ffd166;color:#10141b;border-radius:999px;font-size:.66rem;padding:0 5px;font-weight:900}
+.sl{display:grid;grid-template-columns:44px 1fr 86px;gap:8px;align-items:center;font-size:.86rem;margin-top:8px}
+.sl input[type=range]{width:100%}
+.sl label{display:flex;gap:3px;align-items:center;font-size:.76rem;color:var(--mut);justify-content:flex-end}
+.big{font-size:1.4rem;font-weight:900;text-align:center;margin-top:8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.big small{display:block;font-size:.78rem;font-weight:400;color:var(--mut);font-family:-apple-system,"Malgun Gothic",sans-serif}
+.slots{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px;min-height:28px}
+.slots span{width:22px;height:26px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:.68rem;font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .25s}
+.slots span.f{background:#24406e}.slots span.e{background:transparent;border:1px dashed #55667f;color:#55667f}
+.slots span.new{background:#1f5a3c}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.stats div{background:var(--card2);border-radius:10px;padding:7px 6px;text-align:center;font-size:.74rem;color:var(--mut)}
+.stats div b{display:block;font-size:1.02rem;color:var(--fg);font-variant-numeric:tabular-nums}
+.queue{display:flex;gap:4px;margin-top:10px;justify-content:flex-start;overflow:hidden;min-height:44px}
+.queue span{min-width:34px;height:38px;border-radius:8px;background:#24406e;display:inline-flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;transition:transform .35s,background .35s,opacity .35s}
+.queue span.mv{background:#5a3a1a;transform:translateX(-4px)}
+.queue span.out{opacity:.2;background:#5a2626}
+.bars{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.bars .d{display:grid;grid-template-columns:132px 1fr 64px;gap:8px;align-items:center;font-size:.82rem}
+.bars .bar{height:16px;border-radius:8px;transition:width .6s}
+.bars .d b{text-align:right;font-variant-numeric:tabular-nums}
+.opts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.opts button{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-size:.9rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+.opts button.right{border-color:#6fdc9a;background:#16352a}
+.opts button.wrong{border-color:#ff7d7d;background:#3a1d1d}
+.grid3{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;margin-top:10px}
+.rowlab{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;color:var(--mut);text-align:right}
+.g3{display:grid;grid-template-columns:repeat(3,40px);gap:4px}
+.g3 button{height:36px;border-radius:7px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-weight:800;font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .3s}
+.g3 button.five{background:#5a2626;color:#ffd166}
+.refs{display:flex;flex-direction:column;gap:4px}
+.refs div{font-size:.78rem;font-family:ui-monospace,Menlo,Consolas,monospace;display:flex;align-items:center;gap:6px}
+.refs i{display:inline-block;width:14px;height:14px;border-radius:4px}
+table.dt{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:8px;font-variant-numeric:tabular-nums}
+table.dt th,table.dt td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center;transition:background .3s}
+table.dt th{color:var(--mut);font-weight:600}
+table.dt tr.top td{background:#1f3a2c}
+.sum3{margin-top:12px;background:linear-gradient(135deg,#1d3358,#3a2a5a);border-radius:14px;padding:12px 14px}
+.sum3 ol{margin:4px 0;padding-left:20px;font-size:.92rem}
+.mine{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.mine div{display:flex;justify-content:space-between;gap:8px;background:var(--card2);border-radius:10px;padding:8px 10px;font-size:.88rem}
+.mine button{border:0;background:none;color:var(--mut);font-size:.9rem}
+input[type=text]{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#10141b;color:var(--fg);font-size:.92rem}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:999px;font-size:.9rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+footer{text-align:center;color:var(--mut);font-size:.78rem;margin-top:18px}
+footer a{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>📦 리스트·튜플 창고<small>앞에서 꺼내면 280배 느리다 — 시퀀스의 속 구조</small></h1>
+<div class="tabs">
+  <button class="on" data-tab="t1">① 인덱싱</button>
+  <button data-tab="t2">② 속 구조</button>
+  <button data-tab="t3">③ 튜플</button>
+  <button data-tab="t4">④ 함정·정렬</button>
+</div>
+
+<!-- ① -->
+<section id="tab-t1">
+  <div class="card">
+    <h2>🔢 번호로 꺼내기 — 인덱스</h2>
+    <p class="note" style="margin-top:0">리스트·튜플·문자열·range처럼 순서대로 담는 자료형 = <b>시퀀스</b>. 파이썬은 <b style="color:#7cc4ff">0부터</b> 세고, 뒤에서는 <b style="color:#ff9b5c">−1부터</b>. 칸을 눌러 보세요.</p>
+    <div class="cells" id="pyCells"></div>
+    <div class="out" id="pyOut"><span class="p">&gt;&gt;&gt; s = "PYTHON"</span></div>
+    <div class="row" style="margin-top:8px"><button class="btn sec sm" id="ixErr">[1, 2, 3, 4, 5][5] 해 보기</button></div>
+  </div>
+  <div class="card">
+    <h2>✂️ 잘라 내기 — 슬라이싱 <span class="mono" style="font-size:.86rem">[시작:끝:보폭]</span></h2>
+    <p class="note" style="margin-top:0">시작은 <b>포함</b>, 끝은 <b>포함하지 않음</b>. 보폭이 음수면 거꾸로. 원본은 그대로 두고 <b>새 리스트</b>를 만듭니다. "비움"을 체크하면 그 자리를 비웁니다.</p>
+    <div class="row" style="margin-top:6px"><button class="pill" data-sp="1,4,1">[1:4]</button><button class="pill" data-sp=",,2">[::2]</button><button class="pill" data-sp=",,-1">[::-1]</button></div>
+    <div class="sl"><span>시작</span><input type="range" id="sA" min="-6" max="6" value="1"><label><b id="sAV" class="mono" style="color:#ffd166;margin-right:4px"></b><input type="checkbox" id="sAe"> 비움</label></div>
+    <div class="sl"><span>끝</span><input type="range" id="sB" min="-6" max="6" value="4"><label><b id="sBV" class="mono" style="color:#ffd166;margin-right:4px"></b><input type="checkbox" id="sBe"> 비움</label></div>
+    <div class="sl"><span>보폭</span><input type="range" id="sC" min="-3" max="3" value="1"><label><b id="sCV" class="mono" style="color:#ffd166;margin-right:4px"></b><input type="checkbox" id="sCe"> 비움</label></div>
+    <div class="cells" id="slCells"></div>
+    <div class="big" id="slBig"></div>
+  </div>
+  <div class="card">
+    <h2>❓ 퀴즈 ① 거꾸로 자르기</h2>
+    <div class="say q"><span class="mono">L = [10, 20, 30, 40, 50, 60]</span>에서 <b class="mono">L[-2::-2]</b>는?</div>
+    <div class="opts" id="q1"><button data-a="a">[50, 30, 10]</button><button data-a="b">[60, 40, 20]</button><button data-a="c">[50, 40, 30]</button></div>
+    <div id="q1Msg"></div>
+  </div>
+</section>
+
+<!-- ② -->
+<section id="tab-t2" hidden>
+  <div class="card">
+    <h2>🗄️ 리스트는 자리를 넉넉하게 잡아 둔다</h2>
+    <p class="note" style="margin-top:0">리스트는 값을 직접 담지 않고 값이 있는 곳의 <b>주소(참조)</b>를 줄지어 담습니다 — 그래서 숫자·글자·다른 리스트를 섞어 담을 수 있어요. 하나씩 append하면서 <b>잡아 둔 칸</b>을 보세요. (파이썬 3.13)</p>
+    <div class="slots" id="cap"></div>
+    <div class="stats"><div>len (실제 값)<b id="cLen">0</b></div><div>잡아 둔 칸<b id="cCap">0</b></div><div>getsizeof<b id="cSz">56</b></div></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="apGo">➕ append</button><button class="btn sec sm" id="ap8">+8</button><button class="btn sec sm" id="apRe">↺</button></div>
+    <div id="apMsg"></div>
+  </div>
+  <div class="card">
+    <h2>🚶 앞에서 꺼내면 줄 전체가 당겨진다</h2>
+    <div class="row"><button class="btn" id="popEnd">pop() 뒤에서</button><button class="btn" id="pop0" style="background:linear-gradient(135deg,#a8462f,#ff9b5c)">pop(0) 앞에서</button><button class="btn sec sm" id="qRe">↺</button></div>
+    <div class="queue" id="queue"></div>
+    <div class="stats"><div>꺼낸 수<b id="qN">0</b></div><div>옮긴 칸 수<b id="qMv">0</b></div><div>남은 값<b id="qLeft">12</b></div></div>
+    <div id="qMsg"></div>
+  </div>
+  <div class="card">
+    <h2>⏱️ 첫 장면의 비밀 — 10만 개를 모두 꺼내기</h2>
+    <div class="sl" style="grid-template-columns:62px 1fr 80px"><span>개수 n</span><input type="range" id="nS" min="1" max="6" value="5"><b id="nV" class="mono" style="text-align:right"></b></div>
+    <div class="stats"><div>pop() 옮김<b>0칸</b></div><div>pop(0) 옮김<b id="mvN"></b></div><div>deque 옮김<b>0칸</b></div></div>
+    <div class="bars" id="rBars"></div>
+    <div class="code"><span class="k">from</span> collections <span class="k">import</span> deque
+q = deque(orders)
+q.<span class="f">popleft</span>()     <span class="c"># 양쪽 끝 모두 빠름</span></div>
+    <div class="say">맨 앞 값을 꺼내면 빈칸 없이 줄을 서기 위해 <b>나머지가 모두 한 칸씩</b> 당겨집니다. 길이가 길수록 느려지죠. <span class="mono">insert(0, x)</span>, <span class="mono">remove(x)</span>도 같은 이유로 느립니다. 앞에서 자주 넣고 빼야 하면 <b>deque</b>!</div>
+    <p class="note">※ 시간은 원고에서 파이썬 3.13 한 컴퓨터로 잰 값(3회 중 최소, deque는 생성 포함)이며 환경에 따라 다릅니다.</p>
+  </div>
+</section>
+
+<!-- ③ -->
+<section id="tab-t3" hidden>
+  <div class="card">
+    <h2>🔒 바꿀 수 없는 상자, 튜플</h2>
+    <div class="code">server = (<span class="s">"192.168.0.10"</span>, <span class="n">8080</span>)   <span class="c"># 서버 주소와 포트</span></div>
+    <div class="row" style="margin-top:8px"><button class="btn sec" id="tMod">server[1] = 9090 해 보기</button></div>
+    <div class="out" id="tOut"><span class="p">&gt;&gt;&gt; 버튼을 눌러 보세요</span></div>
+    <div class="say">기능이 적은 대신 <b>바뀌면 안 되는 값을 지킵니다</b>. 튜플로 쓴 것만으로 "이 값은 바꾸지 않겠다"는 뜻을 함께 일하는 사람에게 전하는 셈.</div>
+  </div>
+  <div class="card">
+    <h2>✨ 튜플이 빛나는 곳</h2>
+    <div class="row"><button class="pill on" data-tu="pack">묶고 풀기</button><button class="pill" data-tu="swap">맞바꾸기</button><button class="pill" data-tu="key">딕셔너리 열쇠</button><button class="pill" data-tu="lkey">리스트 열쇠?</button></div>
+    <div class="code" id="tuCode"></div>
+    <div class="out" id="tuOut"></div>
+    <div id="tuMsg"></div>
+  </div>
+  <div class="card">
+    <h2>❓ 퀴즈 ② 튜플 속 리스트</h2>
+    <div class="code">t = (<span class="n">1</span>, [<span class="n">2</span>, <span class="n">3</span>])
+t[<span class="n">1</span>].<span class="f">append</span>(<span class="n">4</span>)
+<span class="f">print</span>(t)</div>
+    <div class="opts" id="q2"><button data-a="err">오류 (TypeError)</button><button data-a="same">(1, [2, 3])</button><button data-a="chg">(1, [2, 3, 4])</button></div>
+    <div id="q2Msg"></div>
+  </div>
+  <div class="card">
+    <h2>🪶 튜플이 더 가볍고 빠르다</h2>
+    <div class="bars" id="tBars"></div>
+    <p class="note">크기가 고정이라 여유 자리가 필요 없고, 상수처럼 쓰는 튜플은 파이썬이 미리 만들어 둡니다. (원고 측정값: sys.getsizeof, timeit 100만 회 — 환경에 따라 다름)</p>
+  </div>
+</section>
+
+<!-- ④ -->
+<section id="tab-t4" hidden>
+  <div class="card">
+    <h2>➕ 더하기, 곱하기, 들어 있나</h2>
+    <div class="opts" id="ops">
+      <button data-o="add">[1, 2] + [3]</button>
+      <button data-o="mix">[1, 2] + (3,)</button>
+      <button data-o="mul">["a"] * 3</button>
+      <button data-o="in">"b" in ["a", "b", "c"]</button>
+    </div>
+    <div class="out" id="opOut"><span class="p">&gt;&gt;&gt; 하나를 눌러 보세요</span></div>
+  </div>
+  <div class="card">
+    <h2>🪤 이차원 리스트의 함정 — 한 칸 바꿨는데 세 줄이?</h2>
+    <div class="row"><button class="pill on" data-g2="mul">[[0] * 3] * 3</button><button class="pill" data-g2="comp">[[0] * 3 for _ in range(3)]</button></div>
+    <p class="note">아무 칸이나 눌러 5를 넣어 보세요.</p>
+    <div class="grid3"><div class="refs" id="g2refs"></div><div class="g3" id="g2"></div></div>
+    <div class="out" id="g2Out"></div>
+    <div id="g2Msg"></div>
+  </div>
+  <div class="card">
+    <h2>🗂️ 여러 기준으로 정렬하기</h2>
+    <p class="note" style="margin-top:0">납기가 빠른 순, 납기가 같으면 중요도가 높은 순.</p>
+    <div class="row"><button class="pill" data-so="none">원래 순서</button><button class="pill" data-so="due">납기만</button><button class="pill on" data-so="both">납기 → 중요도↓</button></div>
+    <table class="dt" id="soT"></table>
+    <div class="code" id="soCode"></div>
+    <div id="soMsg"></div>
+    <div class="say"><span class="mono">L.sort()</span>는 <b>원본을 바꾸고 None</b>을 돌려줍니다(그래서 <span class="mono">x = L.sort()</span>는 None!). 원본을 두고 새 리스트가 필요하면 <span class="mono">sorted(L)</span> — 튜플에도 쓸 수 있어요.</div>
+  </div>
+  <div class="card">
+    <h2>📌 세 줄 정리</h2>
+    <div class="sum3"><ol>
+      <li>리스트는 참조를 넉넉하게 담는 <b>동적 배열</b>이라 <b>끝에서는 빠르고 앞에서는 느리다</b>.</li>
+      <li>튜플은 바꿀 수 없어 안전하고 가볍지만, <b>안에 든 리스트까지 지켜 주지는 않는다</b>.</li>
+      <li>곱하기로 만든 이차원 리스트는 <b>같은 줄을 공유</b>하니 <b>리스트 내포</b>로 만든다.</li>
+    </ol></div>
+  </div>
+  <div class="card">
+    <h2>🤔 생각해 볼 질문</h2>
+    <p class="note" style="margin-top:0">리스트로 만들었지만 <b>한 번도 바꾸지 않는 데이터</b>(→ 튜플 후보), 리스트 <b>앞에서 자주 꺼내거나 넣는 곳</b>(→ deque 후보)을 적어 보세요. 바꾼 뒤 시간을 직접 재 보면 차이가 더 잘 보입니다. (이 기기에만 저장)</p>
+    <div class="row" style="margin-top:8px"><input type="text" id="myIn" maxlength="60" placeholder="예: 설정값 목록 → 튜플, 작업 대기열 → deque"><button class="btn sm" id="myAdd">추가</button></div>
+    <div class="mine" id="mine"></div>
+  </div>
+</section>
+
+<footer>© 2026 정필 수심명 · <a href="https://blog.naver.com/omyman" target="_blank" rel="noopener">blog.naver.com/omyman</a><br>파이썬 05 부록 · 인터넷 없이 동작</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1800);}
+const vib=n=>{try{navigator.vibrate&&navigator.vibrate(n);}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function single(sel,attr,fn){$$(sel).forEach(b=>b.onclick=()=>{$$(sel).forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset[attr]);});}
+function quiz(id,ans,fn){$$(`#${id} button`).forEach(b=>b.onclick=()=>{const ok=b.dataset.a===ans;$$(`#${id} button`).forEach(x=>x.className=x.dataset.a===ans?'right':x===b?'wrong':'');vib(ok?[30,40,60]:80);$(`#${id}Msg`).innerHTML=fn(ok);});}
+
+/* ===== ① 인덱스 ===== */
+const S='PYTHON';
+function pyCells(hit){$('#pyCells').innerHTML=[...S].map((ch,i)=>`<div class="cell"><span class="ix">${i}</span><button class="bx ${hit===i?'hit':''}" data-i="${i}" style="border:0;color:inherit">${ch}</button><span class="nx">${i-S.length}</span></div>`).join('');
+  $$('#pyCells button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;pyCells(i);vib(10);$('#pyOut').innerHTML=`&gt;&gt;&gt; s[${i}]\n'${S[i]}'\n&gt;&gt;&gt; s[${i-S.length}]\n'${S[i]}'   <span class="p"># 같은 글자, 앞에서 ${i}번 = 뒤에서 ${i-S.length}번</span>`;});}
+$('#ixErr').onclick=()=>{$('#pyOut').innerHTML=`&gt;&gt;&gt; [1, 2, 3, 4, 5][5]\n<span class="e">IndexError: list index out of range</span>\n<span class="p"># 길이 5 → 번호는 0 ~ 4. 인덱스는 언제나 0부터 길이−1까지!</span>`;vib(80);};
+/* 슬라이싱: 파이썬 규칙 그대로 */
+const L=[10,20,30,40,50,60];
+function pySlice(n,a,b,c){if(c===0)return null;const step=c==null?1:c;let lo,hi;
+  const adj=(x,def,lower,upper)=>{if(x==null)return def;if(x<0){x+=n;if(x<lower)x=lower;}else if(x>upper)x=upper;return x;};
+  if(step>0){lo=adj(a,0,0,n);hi=adj(b,n,0,n);}else{lo=adj(a,n-1,-1,n-1);hi=adj(b,-1,-1,n-1);}
+  const idx=[];if(step>0)for(let i=lo;i<hi;i+=step)idx.push(i);else for(let i=lo;i>hi;i+=step)idx.push(i);return idx;}
+function slDraw(){const g=(id)=>$('#'+id+'e').checked?null:+$('#'+id).value;const a=g('sA'),b=g('sB'),c=g('sC');
+  const fmt=v=>v==null?'':v;[['sA',a],['sB',b],['sC',c]].forEach(([id,v])=>$('#'+id+'V').textContent=v==null?'—':v);const expr=`L[${fmt(a)}:${fmt(b)}${c==null?'':':'+c}]`;
+  if(c===0){$('#slCells').innerHTML=L.map((v,i)=>`<div class="cell"><span class="ix">${i}</span><span class="bx">${v}</span><span class="nx">${i-6}</span></div>`).join('');$('#slBig').innerHTML=`<span style="color:#ff7d7d">${expr}</span><small>ValueError: slice step cannot be zero — 보폭 0은 안 됩니다</small>`;return;}
+  const idx=pySlice(6,a,b,c);$('#slCells').innerHTML=L.map((v,i)=>{const k=idx.indexOf(i);return`<div class="cell"><span class="ix">${i}</span><span class="bx ${k>=0?'hit':''}">${v}${k>=0?`<span class="ord">${k+1}</span>`:''}</span><span class="nx">${i-6}</span></div>`;}).join('');
+  $('#slBig').innerHTML=`${expr} → [${idx.map(i=>L[i]).join(', ')}]<small>${idx.length?`노란 숫자 = 꺼내는 순서${c!=null&&c<0?' (거꾸로)':''}`:'빈 리스트 — 시작에서 끝 방향으로 갈 수 없음'} · 원본 L은 그대로</small>`;}
+['sA','sB','sC'].forEach(id=>{$('#'+id).addEventListener('input',()=>{$('#'+id+'e').checked=false;$$('[data-sp]').forEach(x=>x.classList.remove('on'));slDraw();});$('#'+id+'e').addEventListener('change',slDraw);});
+single('[data-sp]','sp',v=>{const [a,b,c]=v.split(',');[['sA',a],['sB',b],['sC',c]].forEach(([id,x])=>{if(x===''){$('#'+id+'e').checked=true;}else{$('#'+id+'e').checked=false;$('#'+id).value=x;}});slDraw();vib(10);});
+quiz('q1','a',ok=>`<div class="res ${ok?'g':'r'}">${ok?'🎉 정답!':'아쉽네요.'} <b class="mono">[50, 30, 10]</b>. −2번(뒤에서 두 번째)인 50에서 출발해 두 칸씩 앞으로, 끝을 비웠으니 <b>처음까지</b>. 끝을 비우면 보폭 방향에 따라 맨 끝이 되기도, 맨 앞이 되기도 합니다. 위 슬라이서에서 시작 −2, 끝 비움, 보폭 −2로 확인해 보세요.</div>`);
+
+/* ===== ② 용량 ===== */
+let len=0,cap=0,lastGrow=-1;
+const grow=n=>{let na=(n+(n>>3)+6)&~3;if(n-len>na-n)na=(n+3)&~3;return na;};
+function capDraw(){$('#cap').innerHTML=Array.from({length:cap},(_,i)=>`<span class="${i<len?(i===len-1?'new':'f'):'e'}">${i<len?i+1:''}</span>`).join('')||'<span class="note" style="margin:0">빈 리스트 — 잡아 둔 칸 0</span>';
+  $('#cLen').textContent=len;$('#cCap').textContent=cap;$('#cSz').textContent=(56+8*cap)+' B';}
+function app(){if(len>=40){toast('↺로 다시 시작해 주세요');return false;}let msg='';if(len+1>cap){const nc=grow(len+1);msg=`<div class="res y">📏 ${len+1}번째 값에서 칸이 모자라 <b>${cap} → ${nc}칸</b>으로 미리 넉넉하게 늘렸습니다.</div>`;cap=nc;lastGrow=len+1;}len++;capDraw();
+  $('#apMsg').innerHTML=msg||`<div class="say">빈 자리가 남아 있어 <b>끝에 붙이기만</b> 했습니다 — 길이와 상관없이 아주 빠름. (첫 값 4칸 → 5번째 8칸 → 9번째 16칸 → 17번째 24칸…)</div>`;return true;}
+$('#apGo').onclick=()=>{app();vib(10);};$('#ap8').onclick=()=>{for(let i=0;i<8;i++)if(!app())break;vib(20);};$('#apRe').onclick=()=>{len=0;cap=0;capDraw();$('#apMsg').innerHTML='';};
+/* 큐 */
+let Q=[],qn=0,qmv=0,busy=false;
+function qReset(){Q=Array.from({length:12},(_,i)=>'#'+(i+1));qn=0;qmv=0;qDraw();$('#qMsg').innerHTML='';}
+function qDraw(cls){$('#queue').innerHTML=Q.map((v,i)=>`<span class="${cls?cls(i):''}">${v}</span>`).join('');$('#qN').textContent=qn;$('#qMv').textContent=qmv;$('#qLeft').textContent=Q.length;}
+$('#popEnd').onclick=()=>{if(busy||!Q.length)return;const v=Q.pop();qn++;qDraw();vib(10);$('#qMsg').innerHTML=`<div class="res g">pop() → <b>${v}</b>. 맨 끝을 떼어 내기만 — <b>옮긴 칸 0</b>.</div>`;};
+$('#pop0').onclick=()=>{if(busy||!Q.length)return;busy=true;const n=Q.length;qDraw(i=>i===0?'out':'');setTimeout(()=>{qDraw(i=>i===0?'out':'mv');setTimeout(()=>{const v=Q.shift();qn++;qmv+=n-1;qDraw();busy=false;vib(30);
+  $('#qMsg').innerHTML=`<div class="res r">pop(0) → <b>${v}</b>. 앞자리가 비어 <b>나머지 ${n-1}개가 모두 한 칸씩</b> 당겨졌습니다(지금까지 ${qmv}칸 이동). 10만 개라면 매번 9만 9천 개 넘게!</div>`;},350);},250);};
+$('#qRe').onclick=qReset;
+const NS=[10,100,1000,10000,100000,1000000];
+function race(){const n=NS[+$('#nS').value-1];$('#nV').textContent=n.toLocaleString()+'개';$('#mvN').textContent=(n*(n-1)/2).toLocaleString()+'칸';
+  const rows=[['리스트 pop()',0.0028,'#6fdc9a'],['리스트 pop(0)',0.786,'#ff7d7d'],['deque popleft()',0.0034,'#7cc4ff']];
+  $('#rBars').innerHTML='<div class="note" style="margin:0">n = 100,000일 때 원고의 측정 시간</div>'+rows.map(([l,t,c])=>`<div class="d"><span class="mono">${l}</span><div class="bar" style="width:${Math.max(1.5,t/0.786*100)}%;background:${c}"></div><b>${t}초</b></div>`).join('')+`<div class="res r" style="margin-top:6px">pop(0)은 pop()의 약 <b>280배</b>. n이 ${n.toLocaleString()}개면 pop(0)으로 모두 꺼낼 때 옮기는 칸은 n(n−1)/2 = <b>${(n*(n-1)/2).toLocaleString()}</b>개 — n이 10배가 되면 약 100배.</div>`;}
+$('#nS').addEventListener('input',race);
+
+/* ===== ③ 튜플 ===== */
+$('#tMod').onclick=()=>{$('#tOut').innerHTML=`&gt;&gt;&gt; server[1] = 9090\n<span class="e">TypeError: 'tuple' object does not support item assignment</span>\n<span class="p"># 실수로 덮어쓰기 차단!</span>`;vib(80);};
+const TU={pack:[`point = <span class="n">3</span>, <span class="n">5</span>        <span class="c"># 쉼표로 이으면 자동으로 튜플</span>
+x, y = point          <span class="c"># 하나씩 풀려 들어감</span>
+<span class="k">def</span> <span class="f">범위</span>(v): <span class="k">return</span> <span class="f">min</span>(v), <span class="f">max</span>(v)`,'&gt;&gt;&gt; point\n(3, 5)\n&gt;&gt;&gt; x, y\n(3, 5)\n&gt;&gt;&gt; 범위([4, 9, 1])\n(1, 9)','g','함수가 여러 값을 돌려주는 것도 이 원리 — 튜플 하나로 묶여 돌아옵니다.'],
+ swap:[`a, b = <span class="n">1</span>, <span class="n">2</span>
+a, b = b, a           <span class="c"># 오른쪽을 튜플로 묶고, 왼쪽으로 풂</span>`,'&gt;&gt;&gt; a, b\n(2, 1)','g','임시 변수 없이 두 값을 맞바꾸기.'],
+ key:[`지역 = {(<span class="n">37.57</span>, <span class="n">126.98</span>): <span class="s">"서울"</span>,
+        (<span class="n">35.18</span>, <span class="n">129.08</span>): <span class="s">"부산"</span>}`,"&gt;&gt;&gt; 지역[(35.18, 129.08)]\n'부산'",'g','위도·경도 튜플을 <b>딕셔너리 열쇠</b>로! 바뀌지 않으니 열쇠가 될 수 있습니다.'],
+ lkey:[`지역 = {[<span class="n">37.57</span>, <span class="n">126.98</span>]: <span class="s">"서울"</span>}`,"<span class=\"e\">TypeError: unhashable type: 'list'</span>",'r','리스트는 바뀔 수 있어서 열쇠가 될 수 <b>없습니다</b>.']};
+function tuDraw(k){const [c,o,t,m]=TU[k];$('#tuCode').innerHTML=c;$('#tuOut').innerHTML=o;$('#tuMsg').innerHTML=`<div class="res ${t}">${m}</div>`;}
+single('[data-tu]','tu',k=>{tuDraw(k);vib(10);});
+quiz('q2','chg',ok=>`<div class="res ${ok?'g':'r'}">${ok?'🎉 정답!':'아쉽네요.'} <b class="mono">(1, [2, 3, 4])</b> — 오류 없이 바뀝니다. 튜플이 지키는 것은 <b>각 칸에 어떤 대상이 들어 있는지(참조)</b>뿐. 칸이 가리키는 리스트 자체는 바뀔 수 있는 상자라 안쪽이 바뀝니다.</div><div class="out">&gt;&gt;&gt; t[1] = [9]            <span class="p"># 칸의 대상을 바꾸기는?</span>\n<span class="e">TypeError: 'tuple' object does not support item assignment</span>\n&gt;&gt;&gt; {t: "열쇠"}\n<span class="e">TypeError: unhashable type: 'list'</span></div><div class="say">정말 바뀌지 않게 하려면 안쪽도 바뀌지 않는 값으로 채워야 합니다. 그래서 리스트가 든 튜플은 <b>딕셔너리 열쇠로도 쓸 수 없어요</b>.</div>`);
+function tBars(){const r=[['값 10개 크기','리스트',136,'바이트',136],['','튜플',120,'바이트',136],['5개짜리 100만 번 생성','리스트',0.0289,'초',0.0289],['','튜플',0.0141,'초',0.0289]];
+  $('#tBars').innerHTML=r.map(([h,l,v,u,mx])=>`${h?`<div class="note" style="margin:6px 0 0">${h}</div>`:''}<div class="d"><span>${l}</span><div class="bar" style="width:${v/mx*100}%;background:${l==='튜플'?'#6fdc9a':'#7cc4ff'}"></div><b>${v} ${u}</b></div>`).join('');}
+
+/* ===== ④ ===== */
+const OPS={add:'&gt;&gt;&gt; [1, 2] + [3]\n[1, 2, 3]',mix:'&gt;&gt;&gt; [1, 2] + (3,)\n<span class="e">TypeError: can only concatenate list (not "tuple") to list</span>\n<span class="p"># 리스트와 튜플은 바로 더할 수 없음</span>',mul:"&gt;&gt;&gt; [\"a\"] * 3\n['a', 'a', 'a']   <span class=\"p\"># 같은 내용을 반복</span>",in:'&gt;&gt;&gt; "b" in ["a", "b", "c"]\nTrue'};
+$$('#ops button').forEach(b=>b.onclick=()=>{$$('#ops button').forEach(x=>x.className=x===b?(b.dataset.o==='mix'?'wrong':'right'):'');$('#opOut').innerHTML=OPS[b.dataset.o];vib(10);});
+let g2M='mul',G2;const RC=['#7cc4ff','#ff9b5c','#b79cff'];
+function g2Reset(){G2=g2M==='mul'?(()=>{const r=[0,0,0];return[r,r,r];})():[[0,0,0],[0,0,0],[0,0,0]];g2Draw();$('#g2Msg').innerHTML='';}
+function g2Draw(){const ids=[];G2.forEach(r=>{let k=ids.indexOf(r);if(k<0){ids.push(r);}});
+  $('#g2refs').innerHTML=G2.map((r,i)=>{const k=ids.indexOf(r);return`<div>g[${i}] → <i style="background:${RC[k]}"></i> 리스트 #${k+1}</div>`;}).join('');
+  $('#g2').innerHTML=G2.map((r,i)=>r.map((v,j)=>`<button data-i="${i}" data-j="${j}" class="${v===5?'five':''}" style="border-color:${RC[ids.indexOf(r)]}">${v}</button>`).join('')).join('');
+  $$('#g2 button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,j=+b.dataset.j;G2[i][j]=5;g2Draw();vib(25);
+    const cnt=G2.filter(r=>r[j]===5).length;$('#g2Out').innerHTML=`&gt;&gt;&gt; g[${i}][${j}] = 5\n&gt;&gt;&gt; g\n[${G2.map(r=>'['+r.join(', ')+']').join(', ')}]`;
+    $('#g2Msg').innerHTML=g2M==='mul'?`<div class="res r">😱 한 칸만 바꿨는데 <b>세 줄이 모두</b> 바뀌었습니다! 곱하기는 안쪽 리스트를 새로 만들지 않고 <b>같은 리스트를 가리키는 참조</b>를 세 번 복사합니다. 세 줄은 사실 <b>하나의 리스트(#1)</b>.</div>`:`<div class="res g">✅ 리스트 내포는 줄마다 <b>새 리스트</b>(#1, #2, #3)를 만들어 g[${i}][${j}]만 바뀝니다. 공장 설비 배치표 같은 이차원 데이터는 이렇게!</div>`;});
+  $('#g2Out').innerHTML=`&gt;&gt;&gt; g = ${g2M==='mul'?'[[0] * 3] * 3':'[[0] * 3 for _ in range(3)]'}\n&gt;&gt;&gt; g\n[${G2.map(r=>'['+r.join(', ')+']').join(', ')}]`;}
+single('[data-g2]','g2',m=>{g2M=m;g2Reset();});
+const ORD=[['A',3,2],['B',1,5],['C',1,9],['D',2,5]];let soM='both';
+function soDraw(){let o=ORD.slice();if(soM==='due')o.sort((a,b)=>a[1]-b[1]);else if(soM==='both')o.sort((a,b)=>a[1]-b[1]||b[2]-a[2]);
+  $('#soT').innerHTML='<tr><th>순서</th><th>주문</th><th>납기(일)</th><th>중요도</th>'+(soM!=='none'?'<th>key</th>':'')+'</tr>'+o.map((r,i)=>`<tr class="${i===0&&soM!=='none'?'top':''}"><td>${i+1}</td><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td>${soM==='both'?`<td class="mono">(${r[1]}, −${r[2]})</td>`:soM==='due'?`<td class="mono">${r[1]}</td>`:''}</tr>`).join('');
+  $('#soCode').innerHTML=soM==='none'?'orders = [(<span class="s">"A"</span>, <span class="n">3</span>, <span class="n">2</span>), (<span class="s">"B"</span>, <span class="n">1</span>, <span class="n">5</span>), (<span class="s">"C"</span>, <span class="n">1</span>, <span class="n">9</span>), (<span class="s">"D"</span>, <span class="n">2</span>, <span class="n">5</span>)]':soM==='due'?'<span class="f">sorted</span>(orders, key=<span class="k">lambda</span> o: o[<span class="n">1</span>])':'<span class="f">sorted</span>(orders, key=<span class="k">lambda</span> o: (o[<span class="n">1</span>], -o[<span class="n">2</span>]))';
+  $('#soMsg').innerHTML=soM==='both'?'<div class="res g">✅ <b>C, B, D, A</b>. 키에 람다로 <b>튜플</b>을 돌려주면, 튜플은 <b>첫 값부터 차례로</b> 비교하니까 납기가 같은 B와 C는 중요도로 갈립니다. 중요도는 높은 순이라 <b>마이너스</b>를 붙였어요.</div>':soM==='due'?'<div class="res y">납기만 보면 B와 C가 같은 1일 — 둘 사이 순서는 원래 순서(B, C) 그대로 남습니다(안정 정렬). 중요도 9인 C를 먼저 하고 싶다면?</div>':'';}
+single('[data-so]','so',m=>{soM=m;soDraw();vib(10);});
+
+/* 나의 예 */
+const MK='seqdepot.mine';let mine=[];try{mine=JSON.parse(localStorage.getItem(MK)||'[]');if(!Array.isArray(mine))mine=[];}catch(e){mine=[];}
+const saveM=()=>{try{localStorage.setItem(MK,JSON.stringify(mine));}catch(e){}};
+function drawMine(){$('#mine').innerHTML=mine.length?mine.map((m,i)=>`<div><span>📦 ${esc(m)}</span><button data-d="${i}" aria-label="지우기">✕</button></div>`).join(''):'<p class="note">설정값 목록은 튜플로, 대기열은 deque로 — 좋은 출발입니다.</p>';
+  $$('#mine button').forEach(b=>b.onclick=()=>{mine.splice(+b.dataset.d,1);saveM();drawMine();});}
+$('#myAdd').onclick=()=>{const v=$('#myIn').value.trim();if(!v)return;mine.unshift(v);mine=mine.slice(0,30);saveM();$('#myIn').value='';drawMine();toast('바꿔 볼 곳 하나 발견!');};
+$('#myIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#myAdd').click();});
+
+/* 탭 */
+function show(t){$$('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));['t1','t2','t3','t4'].forEach(k=>$('#tab-'+k).hidden=k!==t);window.scrollTo(0,0);}
+$$('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+pyCells(-1);slDraw();capDraw();qReset();race();tuDraw('pack');tBars();g2Reset();soDraw();drawMine();
+window.__slice=pySlice;
+})();
+</script>
+</body>
+</html>
